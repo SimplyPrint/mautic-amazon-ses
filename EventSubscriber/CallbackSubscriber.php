@@ -26,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 class CallbackSubscriber implements EventSubscriberInterface
 {
     protected TransportWebhookEvent $webhookEvent;
-    protected array $payload;
+    protected ?array $payload = null;
     protected array $allowdTypes = ['Type', 'eventType', 'notificationType'];
 
     public function __construct(
@@ -77,8 +77,9 @@ class CallbackSubscriber implements EventSubscriberInterface
     protected function parseRequest()
     {
         // SNS posts JSON as text/plain. Request::getContentType() is gone in Symfony 7 and crashed every callback;
-        // a body that isn't JSON leaves the payload null, which validateCallbackRequest() answers with a 400.
-        $this->payload = json_decode($this->webhookEvent->getRequest()->getContent(), true);
+        // a body that isn't a JSON object leaves the payload null, which validateCallbackRequest() answers with a 400.
+        $payload       = json_decode($this->webhookEvent->getRequest()->getContent(), true);
+        $this->payload = is_array($payload) ? $payload : null;
     }
 
     /**
